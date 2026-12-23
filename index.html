@@ -272,15 +272,21 @@ THE SOFTWARE.
             <button type="button" onclick="selectMap(2)" class="map-btn" aria-pressed="false"><span class="map-name">서울 한강 야경</span><span class="map-detail">평탄한 긴 직선에서 속도와 에너지 소비를 비교해요</span></button>
         </div>
                     <div id="multiLobbySection" class="hidden mb-4 bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4">
-                <!-- 방 입장 전 화면 -->
+                <div id="nickBox" style="background:white;border-radius:12px;padding:12px;margin-bottom:10px;color:#18364a">
+<label for="nick" style="font-weight:800">내 이름 (별명)</label>
+<div style="display:flex;gap:8px;margin:6px 0">
+<input id="nick" maxlength="10" autocomplete="off" placeholder="예) 3조 번개" style="min-width:0;flex:1;padding:9px;border:2px solid #a5b4fc;border-radius:9px;color:#18364a">
+<button type="button" id="applyNick" class="btn-purple text-white px-4 rounded-xl" hidden>이름 변경</button></div>
+<small>실명 대신 별명을 써 주세요. 한글·영문·숫자·공백 10자까지 가능하며, 비우면 차량 번호가 표시됩니다.</small>
+</div>
                 <div id="multiEntryView" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <div class="bg-white p-3.5 rounded-xl border border-indigo-100 shadow-sm">
                         <label for="netMode" style="display:block;color:#123750;font-weight:bold">멀티플레이 연결 방식</label>
 <select id="netMode" style="color:#18364a;background:#eff7fb;padding:9px;border-radius:8px;width:100%">
 <option value="E">공개 서버 1 · EMQX</option><option value="H">공개 서버 2 · HiveMQ</option><option value="local">학교 전용 서버</option></select>
-<p style="color:#335268;font-size:13px">공개 서버는 방 코드로 자동 연결됩니다. 임시 차량 번호와 게임 정보가 외부 서버를 거칩니다. 실명 없이 사용하고 코드는 반 안에서만 공유하세요. 방장은 창을 열어 두세요.</p>
+<p style="color:#335268;font-size:13px">공개 서버는 방 코드로 자동 연결됩니다. 별명과 게임 정보가 외부 서버를 거칩니다. 실명 없이 사용하고 코드는 반 안에서만 공유하세요. 방장은 창을 열어 두세요.</p>
                         <input type="url" id="relayEndpoint" placeholder="wss://서버주소/relay" class="w-full px-3 py-2 border-2 border-indigo-200 rounded-xl" spellcheck="false" autocomplete="off">
-                        <p class="text-xs text-slate-600 mt-1">방장 포함 최대 30명입니다. 공개 서버가 느리면 방장이 다른 서버에서 새 방을 만드세요.</p>
+                        <p class="text-xs text-slate-600 mt-1">공개 서버에서 최대 30대까지 주행할 수 있습니다. 관전 방장은 별도입니다. 공개 서버가 느리면 방장이 다른 서버에서 새 방을 만드세요.</p>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2.5">
                         <button type="button" onclick="createOnlineRoom()" id="createRoomBtn" class="flex-1 btn-purple text-white font-game py-3 px-4 rounded-xl text-base shadow">
@@ -299,6 +305,9 @@ THE SOFTWARE.
 
                 <!-- 방 입장 후 대기실 화면 -->
                 <div id="multiRoomActiveView" class="hidden">
+<div id="roleBox" hidden style="background:#183750;color:white;padding:12px;border-radius:12px;margin:8px 0">
+<label>방장 역할　<select id="hostRole" style="padding:8px;border-radius:8px;color:#153453;background:white;font-weight:700"><option value="drive">직접 주행</option><option value="watch">교사 관전</option></select></label>
+<span style="font-size:14px;margin-left:10px">관전 시 학생만 주행하며 방장은 순위에서 제외됩니다.</span></div>
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border-2 border-indigo-300 mb-3">
                         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                             <span class="bg-indigo-600 text-white font-game px-3 py-1 rounded-lg text-sm">입장 코드</span>
@@ -322,7 +331,7 @@ THE SOFTWARE.
                     </div>
 
                     <div class="mb-2 flex justify-between items-center">
-                        <span class="text-xs font-bold text-indigo-900">접속 중인 친구들 (<span id="connectedPlayerCount">1</span> / 30명)</span>
+                        <span class="text-xs font-bold text-indigo-900">주행 참가자 (<span id="connectedPlayerCount">1</span> / 30명)</span>
                         <span id="hostStatusBadge" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">방장 권한</span>
                     </div>
                     <div id="connectedPlayersList" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-32 overflow-y-auto p-1"></div>
@@ -400,6 +409,13 @@ THE SOFTWARE.
         <!-- Three.js 3D 캔버스 컨테이너 -->
         <div id="threeContainer" class="w-full h-full"></div>
 
+<style>
+body.observing #raceHelp,body.observing .race-item,body.observing #mobileTouchControls{display:none!important}
+#spectatePanel{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:#0c223dee;border:1px solid #74eadf;color:white;padding:9px 14px;border-radius:14px;z-index:35;white-space:nowrap}
+#focusDriver{background:#eafffc;color:#153453;padding:6px;border-radius:6px;max-width:38vw}
+@media(max-width:650px){#spectatePanel{left:5px;transform:none;font-size:12px;padding:5px}#focusDriver{display:block}}
+</style>
+<label id="spectatePanel" hidden>교사 관전　<select id="focusDriver"></select></label>
 <div id="raceHud">
   <section class="race-panel race-rank"><small>현재 순위</small><div><strong id="hudRank">1</strong> / <span id="hudTotal">12</span></div><div class="race-leaders"><small>선두권 · <span id="hudModeTag">AI</span></small><div id="liveLeaderboard"></div></div></section>
   <section class="race-panel race-time"><small>주행 시간</small><div id="raceClock">00:00.0</div></section>
@@ -814,10 +830,13 @@ function sectorLights(){
             const countEl = document.getElementById('connectedPlayerCount');
             if (!listEl || !countEl) return;
             const players = Object.values(multiState.playersMap).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-            countEl.textContent = players.length;
+            countEl.textContent = players.filter(p=>!p.watching).length;
+            const role=document.getElementById('hostRole');
+            role.value=multiState.playersMap[currentUserId]?.watching?'watch':'drive';
+            role.disabled=players.length>30;
             listEl.innerHTML = players.map((p, idx) => `
                 <div class="bg-white border ${p.uid === currentUserId ? 'border-yellow-400 bg-yellow-50' : 'border-indigo-200'} rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center justify-between shadow-sm">
-                    <span class="truncate">${idx === 0 ? '👑 ' : '🏎️ '}${String(p.name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c]))} ${p.ready ? "✓" : "·"}</span>
+                    <span class="truncate">${idx === 0 ? '👑 ' : '🏎️ '}${String(p.name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c]))} ${p.watching ? "관전" : p.ready ? "✓" : "·"}</span>
                     ${p.uid === currentUserId ? '<span class="text-[10px] bg-yellow-400 text-amber-950 px-1 rounded ml-1">나</span>' : ''}
                 </div>
             `).join('');
@@ -900,6 +919,8 @@ function sectorLights(){
         function showRoomControls(active) {
             document.getElementById('multiEntryView').classList.toggle('hidden',active);
             document.getElementById('multiRoomActiveView').classList.toggle('hidden',!active);
+            document.getElementById('applyNick').hidden=!active;
+            document.getElementById('roleBox').hidden=!(active&&multiState.isHost&&multiState.socket?.public);
             const guest = active && !multiState.isHost;
             document.querySelectorAll('.map-btn,.lap-btn,#studentCountRange,[onclick^="setStudentCount"],#fillBotsCheckbox,#initialEnergy,#scienceMode')
                 .forEach(control=>{control.disabled = guest;});
@@ -916,9 +937,31 @@ function sectorLights(){
         const netMode=document.getElementById('netMode');
 const brokers={E:'wss://broker.emqx.io:8084/mqtt',H:'wss://broker.hivemq.com:8884/mqtt'};
 if(location.protocol==='http:'||window.KART_RELAY_URL) netMode.value='local';
-netMode.onchange=()=>endpointField.hidden=netMode.value!=='local';netMode.onchange();
+const nickInput=document.getElementById('nick');
+function cleanNick(v){return typeof v==='string'?v.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]/g,'').trim().replace(/ +/g,' ').slice(0,10).trim():''}
+document.getElementById('applyNick').onclick=()=>{
+ nickInput.value=cleanNick(nickInput.value);
+ if(multiState.socket?.public&&multiState.roomCode)publishRoomMsg(multiState.roomCode,{type:'rename',nick:nickInput.value})
+};
+nickInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();document.getElementById('applyNick').click()}};
+netMode.onchange=()=>{endpointField.hidden=netMode.value!=='local';document.getElementById('nickBox').hidden=!endpointField.hidden};netMode.onchange();
 
+document.getElementById('hostRole').onchange=function(){
+ const watching=this.value==='watch';
+ publishRoomMsg(multiState.roomCode,{type:'role',watching});
+ if(watching)document.getElementById('fillBotsCheckbox').checked=false;
+ document.getElementById('fillBotsCheckbox').disabled=watching;
+ syncHostRoomSettings();
+ setMultiStatus(watching?'관전 모드 · 학생이 준비하면 레이스 시작을 누르세요. 학생 30명이 입장하면 관전으로 고정됩니다.':'직접 주행 · 준비를 눌러 내 차를 선택하세요.');
+};
 function publicRoom(host,entered){
+ const nick=nickInput.value=cleanNick(nickInput.value);
+ function assignNick(id,v){
+  const p=members[id],base=cleanNick(v)||'차량 '+String(p.joinedAt).padStart(2,'0');
+  let name=base,i=2;
+  while(Object.values(members).some(q=>q!==p&&q.name===name))name=base+' ('+(i++)+')';
+  p.name=name
+ }
  const me=currentUserId,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const code=host?netMode.value+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>alphabet[b%32]).join(''):entered;
  const url=brokers[code[0]],enc=new TextEncoder(),dec=new TextDecoder();
@@ -966,15 +1009,20 @@ function publicRoom(host,entered){
   if(!uidPattern.test(id)||!m)return;
   if(m.type==='hello'){
    if(!members[id]){
-    if(playing||n>=9999||Object.keys(members).length>=30){
-     post({type:'reject',to:id,message:playing?'이미 경기 중입니다.':'방장 포함 30명 정원입니다.'});return
+    if(playing||n>=9999||Object.keys(members).length>=(members[me]?.watching?31:30)){
+     post({type:'reject',to:id,message:playing?'이미 경기 중입니다.':'주행 참가자 30명 정원입니다.'});return
     }
-    members[id]={uid:id,joinedAt:++n,name:'차량 '+String(n).padStart(2,'0'),ready:false}
+    members[id]={uid:id,joinedAt:++n,name:'차량 '+String(n).padStart(2,'0'),ready:false};assignNick(id,m.nick)
    }
    seen[id]=Date.now();lobby();return
   }
   if(!members[id])return;
   seen[id]=Date.now();
+  if(id===me&&m.type==='role'&&!playing){
+    if(!m.watching&&Object.keys(members).length>30){lobby();return}
+    members[id].watching=members[id].ready=!!m.watching;lobby();return
+  }
+  if(m.type==='rename'&&!playing){assignNick(id,m.nick);lobby();return}
   if(m.type==='bye'){remove(id);return}
   if(m.type==='roomState'&&id===me&&!playing){settings=m.settings;lobby()}
   if(m.type==='ready'&&!playing&&['ice','ev','hybrid'].includes(m.power)&&/^#[0-9a-f]{6}$/i.test(m.color)){
@@ -991,14 +1039,14 @@ function publicRoom(host,entered){
    const state={};for(const field of ['posX','posZ','heading','speed','lap','progress','energy','recovered','boostTimer','driftAngle','finishTime']){
     const v=m.state[field];if(!Number.isFinite(v))return;state[field]=Math.round(v*1000)/1000
    }
-   state.finished=!!m.state.finished;state.depleted=!!m.state.depleted;
+   if(Number.isFinite(m.state.stamp))state.stamp=m.state.stamp;state.finished=!!m.state.finished;state.depleted=!!m.state.depleted;
    states[id]=state;if(id!==me)deliver({type:'state',uid:id,state})
   }
   if(id===me&&m.type==='hostSyncAll')Object.assign(states,m.players);
   if(m.type==='itemAttack'){const attack={...m,attackerId:id,attackerName:members[id].name,round};if(id!==me)deliver(attack);post(attack)}
   if(id===me&&m.type==='endRace'){
    playing=false;post({type:'finalResults',results:m.results,round});
-   for(const p of Object.values(members))p.ready=false;lobby()
+   for(const p of Object.values(members))p.ready=!!p.watching;lobby()
   }
  }
  function receive(d){
@@ -1050,15 +1098,15 @@ function publicRoom(host,entered){
    if(err||!grants?.length||grants[0].qos>2)return fail('공개 서버가 방 연결을 거절했습니다.');
    open=true;sock.readyState=1;last=Date.now();
    if(host){
-    processInput(me,{type:'hello'});deliver({type:'welcome',code,host:true,sharedResults:true});
-    flush=setInterval(()=>{if(playing&&Object.keys(states).length)post({type:'frame',states,round},0)},165)
-   }else post({id:me,m:{type:'hello'}});
+    processInput(me,{type:'hello',nick});deliver({type:'welcome',code,host:true,sharedResults:true});
+    flush=setInterval(()=>{if(playing&&Object.keys(states).length)post({type:'frame',states,round},0)},100)
+   }else post({id:me,m:{type:'hello',nick}});
    clock=setInterval(()=>{
     if(host){
      for(const id in seen)if(Date.now()-seen[id]>45000)remove(id);
      post({type:'pulse'},0)
     }else if(Date.now()-last>45000)fail('방장 연결이 끊겼습니다.');
-    else post({id:me,m:{type:joined?'pulse':'hello'}},joined?0:1)
+    else post({id:me,m:{type:joined?'pulse':'hello',nick}},joined?0:1)
    },3500)
   }))
  }
@@ -1160,6 +1208,12 @@ function openRoom(create) {
             } else {
                 const me=multiState.playersMap[currentUserId];
                 const all=Object.values(multiState.playersMap).every(p=>p.ready);
+                if(multiState.isHost&&me?.watching){
+                 const n=Object.keys(multiState.playersMap).length-1;
+                 startBtn.disabled=!n||!all;
+                 startBtn.textContent=!n?'학생 입장 대기 중':all?'🏁 레이스 시작 · 관전':'학생 준비 대기 중';
+                 return;
+                }
                 startBtn.disabled=!me;
                 startBtn.textContent=multiState.isHost && me?.ready && all ? '🏁 레이스 시작' : me?.ready ? '✓ 준비 완료 · 자동차 변경' : '🚦 준비';
             }
@@ -1562,7 +1616,7 @@ const shadowCanvas=document.createElement('canvas');
         const THEMES = [
             { name:'GYEONGBOKGUNG', sky:0xb5c9d8, ground:0x828b67, road:0xa39b8d, edge:0x8b8271, accent:0xd4a74f, cliff:0x687c65 },
             { name:'JEJU COAST ROAD', sky:0x9abfcf, ground:0x728452, road:0x555b60, edge:0xb7b4a9, accent:0xeab659, cliff:0x427e8b },
-            { name:'SEOUL HAN RIVER', sky:0x182a44, ground:0x3d494b, road:0x3c414a, edge:0x9da4ab, accent:0xd6b66c, cliff:0x263647 }
+            { name:'SEOUL HAN RIVER', sky:0x182a44, ground:0x3d494b, road:0x485476, edge:0x9da4ab, accent:0xd6b66c, cliff:0x263647 }
         ];
         const SHAPES = {};
         function makeShapes() {
@@ -1801,9 +1855,9 @@ const shadowCanvas=document.createElement('canvas');
                 const t=(i+.29)/114;
                 if(mapIdx===2 && t<.37 && side===1) continue;
                 if(mapIdx===1 && t>.10 && t<.39 && side===1) continue;
-                const p=at(t,side*(HALF_ROAD+(mapIdx===0?31:8)+(i%4)*4));
+                const p=at(t,side*(HALF_ROAD+(mapIdx===0?31:mapIdx===2?18:8)+(i%4)*4));
                 if(mapIdx===2 || i%4===0) {
-                    const height=mapIdx===2?7+(i*7%19):4+(i%3);
+                    const height=mapIdx===2?8+(i*7%31):4+(i%3);
                     const wall=mapIdx===2?[0x45515d,0x505763,0x344754][i%3]:mapIdx===1?0xd4d0ba:0xc2b695;
                     const width=mapIdx===2?6.5:7.8;
                     add('box',wall,p.x,height/2,p.z,width,height,6.5,p.yaw);
@@ -1819,7 +1873,7 @@ const shadowCanvas=document.createElement('canvas');
                     for(let row=1;row<height;row+=3) for(const col of [-1.8,1.8]) {
                         const x=p.x+Math.cos(p.yaw)*face+Math.sin(p.yaw)*col;
                         const z=p.z-Math.sin(p.yaw)*face+Math.cos(p.yaw)*col;
-                        add('box',mapIdx===2?theme.accent:0x5e9eb4,x,row+1,z,1.15,.95,.16,p.yaw+Math.PI/2);
+                        add('box',mapIdx===2?((i+row)%4===0?0xffdca1:0x96cde2):0x5e9eb4,x,row+1,z,1.15,.95,.16,p.yaw+Math.PI/2);
                     }
                 } else {
                     add('trunk',0x946244,p.x,1.85,p.z,.52,3.7,.52);
@@ -1835,11 +1889,15 @@ const shadowCanvas=document.createElement('canvas');
                 }
             }
             if(mapIdx===2){
-                for(let i=0;i<28;i++){
-                    const p=at((i+.3)/28,HALF_ROAD+2.7);
+                for(let i=0;i<144;i++){
+                    const t=(i+.3)/144,side=i%2?1:-1;
+                    const p=at(t,side*(HALF_ROAD+2.7));
+                    box(0x263b63,t,side*(HALF_ROAD+2.7),6,.2,4,.2);
+                    box(0x526b8b,t,side*(HALF_ROAD+.8),8,4,.18,.22);
+                    box(0xffdca1,t,side*(HALF_ROAD-.6),7.85,1.6,.16,.4);
                     add('box',0x263b63,p.x,2.05,p.z,.18,4.1,.18);
-                    add('ball',0xffdf8e,p.x,4.12,p.z,.48,.24,.48);
-                    add('ball',0x637fb9,p.x,4.3,p.z,.56,.16,.56);
+                    
+                    
                 }
             }
             if(mapIdx===0){
@@ -1852,7 +1910,6 @@ const shadowCanvas=document.createElement('canvas');
             }
             for(let i=0;i<24;i++) {
                 const a=i*Math.PI/12, r=230+(i%3)*25;
-                if(mapIdx===2) add('ball',theme.cliff,Math.sin(a)*r,-5,Math.cos(a)*r,34+(i%4)*4,10+(i%3)*5,33);
                 if(mapIdx!==2 && i%3===0){
                     const x=Math.sin(a)*(r+35),z=Math.cos(a)*(r+35),y=44+(i%5)*4;
                     add('ball',0xd0e8f4,x,y,z,17,2.0,8);
@@ -2082,16 +2139,16 @@ const shadowCanvas=document.createElement('canvas');
                 }
             }
             if(mapIdx===2){
-                add('box',0x203b64,0,-.14,-239,1320,.17,187,0,0);
+                add('box',0x203b64,0,-.49,-253,1320,.17,187,0,0);
                 const river=new THREE.Mesh(new THREE.PlaneGeometry(1320,187),realisticSurface(new THREE.MeshBasicMaterial({color:0x263d52}),'water'));
-                river.rotation.x=-Math.PI/2;river.position.set(0,-.049,-239);scene.add(river);
-                add('box',0x315471,0,-.036,-149,1320,.044,8,0,0);
-                add('box',0x324461,0,.03,-143.5,1200,.52,5,0,0);
+                river.rotation.x=-Math.PI/2;river.position.set(0,-.39,-253);scene.add(river);
+                add('box',0x315471,0,-.32,-163,1320,.044,8,0,0);
+                add('box',0x324461,0,-.22,-157.5,1200,.52,5,0,0);
                 for(let i=0;i<85;i++){
                     const x=(i-42)*6.8;
-                    const z=-155-(i*31%167);
+                    const z=-170-(i*31%167);
                     const glow=[0x668296,0x8a716d,0x53688e,0x4a7086][i%4];
-                    add('box',glow,x,-.033,z,1.05+(i%4)*.64,.012,2.7+(i%7)*2,.07*Math.sin(i),0);
+                    add('box',glow,x,-.37,z,1.05+(i%4)*.64,.012,2.7+(i%7)*2,.07*Math.sin(i),0);
                 }
                 for(let i=0;i<91;i++){
                     const x=(i-45)*12.6,z=-322-(i%3)*12;
@@ -2104,21 +2161,33 @@ const shadowCanvas=document.createElement('canvas');
                     }
                     add('box',0x6580a0,x,height+.27,z,7.9,.54,10,0,0);
                 }
+                // Illuminated cable stays and bridge pylons.
+                for(const x of [-86,59])for(const side of [-1,1]){
+                 const u=x+side*4.9;
+                 for(const z of [-202,-278]){
+                  add('box',0x96cde2,u,14,z,.65,23,.7,0,0);
+                  add('box',0xffdca1,u,25.7,z,.7,.6,.75,0,0);
+                  for(const d of [-32,-24,-16,-8,8,16,24,32]){
+                   const h=13+Math.abs(d)*.25;
+                   add('box',0x96cde2,u,3.4+h/2,z+d/2,.11,.11,Math.hypot(d,h),0,0,Math.atan(h/d));
+                  }
+                 }
+                }
                 const landmark=121;
                 add('trunk',0x47728b,landmark,20,-317,8,40,8,0,0);
                 add('trunk',0x6793ac,landmark,45,-317,6,32,6,0,0);
                 add('cone',0x8ab5bf,landmark,66,-317,4.3,19,4.3,0,0);
                 for(let y=8;y<65;y+=6) add('trunk',0xffdca1,landmark,y,-317,7.1-y*.068,.38,7.1-y*.068,0,0);
                 add('ball',0xffe5ae,landmark,75,-317,.65,.65,.65,0,0);
-                add('ball',0xffdfab,34,76,-230,3.8,3.8,3.8,0,0);
+                
                 for(const x of [-86,59]){
-                    add('box',0x526b8b,x,2.9,-231,10.8,.88,167,0,0);
-                    for(let z=-152;z>=-313;z-=16){
+                    add('box',0x526b8b,x,2.9,-240,10.8,.88,158,0,0);
+                    for(let z=-163;z>=-313;z-=16){
                         add('box',0x7092ac,x,1.13,z,3.4,2.4,2.1,0,0);
                         for(const side of [-1,1]){
                             add('box',0x7e92ad,x+side*4.45,4,z,.16,2.1,.16,0,0);
                             add('ball',0xffdca1,x+side*4.45,5,z,.36,.25,.36,0,0);
-                            add('box',0xb0956b,x+side*4.45,-.024,z,.6,.018,4.6,0,0);
+                            add('box',0xb0956b,x+side*4.45,-.36,z,.6,.018,4.6,0,0);
                         }
                     }
                 }
@@ -2130,9 +2199,22 @@ const shadowCanvas=document.createElement('canvas');
                 else if(mapIdx===0&&[0xb6ab95,0xc8ae93,0xc1b4a1,0xc1b29e].includes(color))kind='stone';
                 else if(shape==='ball'&&((color>>8)&255)>(color>>16)&&((color>>8)&255)>(color&255))kind='foliage';
                 else if(mapIdx===2&&[0x283646,0x394a5b,0x46505c,0x45515d,0x505763,0x344754].includes(color))kind='building';
-                const emissive=mapIdx===2&&[0xffdca1,0xffdf8e,0x96cde2].includes(color);
-                let mat=new THREE.MeshLambertMaterial({color,side:shape==='palaceRoof'?THREE.DoubleSide:THREE.FrontSide,emissive:emissive?color:0x000000,emissiveIntensity:emissive?.36:0});
+                const emissive=mapIdx===2&&[0xffdca1,0xffdf8e,0x96cde2,0xffe5ae].includes(color);
+                let mat=new THREE.MeshLambertMaterial({color,side:shape==='palaceRoof'?THREE.DoubleSide:THREE.FrontSide,emissive:emissive?color:0x000000,emissiveIntensity:emissive?.85:0});
                 if(kind)mat=realisticSurface(mat,kind);
+                if(kind==='building'&&quality!=='low'){
+                 const surface=mat.onBeforeCompile;
+                 mat.onBeforeCompile=function(shader,...args){
+                  surface.call(this,shader,...args);
+                  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+                    vec2 cell=vec2((vSurfaceWorld.x+vSurfaceWorld.z)*.54,vSurfaceWorld.y*.36);
+                    vec2 pane=abs(fract(cell)-.5);
+                    float lit=surfaceHash(vec3(floor(cell),1.));
+                    float mask=(1.-smoothstep(.26,.34,pane.x))*(1.-smoothstep(.14,.23,pane.y))*step(.49,lit);
+                    totalEmissiveRadiance+=mask*mix(vec3(.23,.51,.96),vec3(1.,.62,.26),step(.81,lit))*.7;
+                  `);
+                 };
+                }
                 const mesh=new THREE.InstancedMesh(SHAPES[shape],mat,matrices.length);
                 mesh.receiveShadow=true;
                 mesh.castShadow=quality==='high'&&['stone','roof','building','rock'].includes(kind);
@@ -2266,6 +2348,7 @@ const shadowCanvas=document.createElement('canvas');
             return (hillHeight(t+sample)-hillHeight(t-sample))/(2*sample*trackCurve.getLength());
         }
         function landscapeHeight(x,z,ground=false) {
+            if(!HILLS.length)return ground?-.42:0;
             let nearest=-1,best=53**2;
             for(let i=0;i<trackSamples.length;i++){
                 const p=trackSamples[i];
@@ -2323,7 +2406,7 @@ const shadowCanvas=document.createElement('canvas');
             });
         }
         function addSkyDome(index,horizon) {
-            const zenith=new THREE.Color([0x246fd2,0x007bcc,0x080f33][index]).convertSRGBToLinear();
+            const zenith=new THREE.Color([0x246fd2,0x007bcc,0x080e30][index]).convertSRGBToLinear();
             const sunTint=new THREE.Color(index===2?0xbd9cd8:0xffeed0).convertSRGBToLinear();
             const sky=new THREE.Mesh(new THREE.SphereGeometry(408,32,18),new THREE.ShaderMaterial({
                 side:THREE.BackSide,depthWrite:false,
@@ -2343,7 +2426,7 @@ const shadowCanvas=document.createElement('canvas');
                         vec3 ray=normalize(viewRay);
                         float altitude=smoothstep(-.035,.82,ray.y);
                         vec3 tone=mix(horizon,zenith,pow(altitude,.63));
-                        float sunDirection=max(0.0,dot(ray,normalize(vec3(.57,.37,.72))));
+                        float sunDirection=max(0.0,dot(ray,normalize(vec3(${index===2?'-0.86,.23,-.47':'.57,.37,.72'}))));
                         tone=mix(tone,sunTint,.5*pow(sunDirection,12.0));
  tone+=sunTint*(.42*pow(sunDirection,150.)+.95*smoothstep(.9985,.9988,sunDirection));
  float stars=fract(sin(dot(floor(ray.xy*480.),vec2(37.1,97.4)))*4578.45);
@@ -2415,12 +2498,12 @@ const shadowCanvas=document.createElement('canvas');
  const rotor=new THREE.Group();rotor.position.set(x-2.7,43,z);rotor.rotation.order='YXZ';rotor.rotation.y=-Math.PI/2;scene.add(rotor);rotors.push(rotor);
  for(let b=0;b<3;b++){const a=b*Math.PI*2/3,wing=new THREE.Mesh(new THREE.CylinderGeometry(.09,.94,21,5),mat);wing.position.set(-10.5*Math.sin(a),10.5*Math.cos(a),0);wing.rotation.z=a;rotor.add(wing)}
  }
-            const horizon=new THREE.Color(mapIdx===2?0x46576c:mapIdx===1?0xb8cfd4:0xc2cfda).convertSRGBToLinear();
+            const horizon=new THREE.Color(mapIdx===2?0x685681:mapIdx===1?0xb8cfd4:0xc2cfda).convertSRGBToLinear();
             scene.background=horizon;
-            scene.fog=new THREE.Fog(horizon,mapIdx===2?121:139,mapIdx===2?350:395);
+            scene.fog=new THREE.Fog(horizon,mapIdx===2?155:139,mapIdx===2?405:395);
             addSkyDome(mapIdx,horizon);
             camera = new THREE.PerspectiveCamera(62,1,.1,420);
-            scene.add(new THREE.HemisphereLight(mapIdx===2?0x8295ba:0xdce4ec, mapIdx===2?0x45424c:0x87836d,mapIdx===2?.92:.81));
+            scene.add(new THREE.HemisphereLight(mapIdx===2?0xa5bff8:0xdce4ec, mapIdx===2?0x45424c:0x87836d,mapIdx===2?1.16:.81));
             sunlight = new THREE.DirectionalLight(mapIdx===2?0xc9d5ef:0xffe3bc,mapIdx===2?.62:1.05);
             sunlight.position.set(26,43,18);
             sunlight.shadow.mapSize.set(1024,1024);
@@ -2491,13 +2574,24 @@ const rawPts=footprints[mapIdx].map(([x,z])=>new THREE.Vector3(x,0,z));
                 map: makeAsphaltTexture(mapIdx===0),
                 side: THREE.DoubleSide
             });
-            const road=new THREE.Mesh(roadGeo,roadMat);
+            if(mapIdx===2){
+ // Bake warm lamp spill and cool edge lighting into the road.
+ const tint=[];
+ for(let j=0;j<=segments;j++)for(const side of [-1,1]){
+  const wave=(j/segments*144-.3-(side===1?1:0))*Math.PI;
+  const glow=Math.pow(.5+.5*Math.cos(wave),4);
+  tint.push(.77+.86*glow,.86+.56*glow,1+.16*glow);
+ }
+ roadGeo.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
+ roadMat.vertexColors=true;
+}
+const road=new THREE.Mesh(roadGeo,roadMat);
             road.receiveShadow=true;
             scene.add(road);
  for(const side of [-1,1]){
  const vertices=[],faces=[],colors=[];
  for(let i=0;i<segments;i++){
- const col=new THREE.Color(i%4<2?(mapIdx===2?0x54f4ff:0xfaf8ed):(mapIdx===2?0xc94aff:0xed4245)).convertSRGBToLinear();
+ const col=new THREE.Color(i%4<2?(mapIdx===2?0x5ee5ff:0xfaf8ed):(mapIdx===2?0x6587d7:0xed4245)).convertSRGBToLinear();
  for(const j of [i,i+1]){
  const a=new THREE.Vector3().fromArray(positions,6*j),b=new THREE.Vector3().fromArray(positions,6*j+3);
  for(const off of [.65,1.25]){
@@ -2514,7 +2608,7 @@ const rawPts=footprints[mapIdx].map(([x,z])=>new THREE.Vector3(x,0,z));
 
             // 실생활 장애물 배치
             obstacles = [];
-            const obsCount=comparison||activeEnergySettings.science?0:15;
+            const obsCount=mapIdx===2||comparison||activeEnergySettings.science?0:15;
             for (let i = 0; i < obsCount; i++) {
                 const t = 0.07 + (i / obsCount) * 0.88;
                 const pt = trackCurve.getPointAt(t);
@@ -2584,6 +2678,7 @@ const rawPts=footprints[mapIdx].map(([x,z])=>new THREE.Vector3(x,0,z));
                 }
                 startLocalOrMultiRace(participants, selectedMapIndex, selectedLaps);
             } else if (gameMode === 'multi' && multiState.roomCode && multiState.isHost) {
+                if(!Object.values(multiState.playersMap).some(p=>!p.watching))return;
                 if(!Object.values(multiState.playersMap).every(p=>p.ready)){setMultiStatus('아직 준비하지 않은 참가자가 있습니다.');return;}
                 const roomData = {
                     mapIndex: selectedMapIndex,
@@ -2602,7 +2697,7 @@ const rawPts=footprints[mapIdx].map(([x,z])=>new THREE.Vector3(x,0,z));
         function startRaceFromRoom(roomData) {
             activeEnergySettings=roomData.energySettings || {energy:100,science:true};
             const players = Object.values(multiState.playersMap).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-            const participants = players.map(p => ({
+            const participants = players.filter(p=>!p.watching).map(p => ({
                 id: p.uid,
                 name: p.name,
                 isMe: p.uid === currentUserId,
@@ -2610,7 +2705,7 @@ const rawPts=footprints[mapIdx].map(([x,z])=>new THREE.Vector3(x,0,z));
             }));
 
             const target = roomData.targetCount || studentCount;
-            if (roomData.fillBots) {
+            if (roomData.fillBots&&!players.some(p=>p.watching)) {
                 let botIdx = 1;
                 while (participants.length < target) {
                     participants.push({
@@ -2860,10 +2955,23 @@ document.getElementById('compareConditionBadge').textContent=
             }
             summary.replaceChildren(condition,comparison);
             summary.hidden=false;
+            if(raceState.observing){
+             document.getElementById('studyData').textContent='완주 '+karts.filter(k=>k.finished).length+'명 / 주행 참가자 '+karts.length+'명';
+             document.getElementById('studyPrompt').textContent='도착 순위와 에너지 효율 순위가 다른 이유를 이야기해 보세요.';
+            }
             document.getElementById('resultModal').classList.remove('hidden');
         }
 
-        function startLocalOrMultiRace(participants, mapIdx, laps, countdownMs=3000, comparison=false) {
+        const focusDriver=document.getElementById('focusDriver');
+function watched(){
+ if(!raceState.observing)return null;
+ const chosen=karts.find(k=>k.id===focusDriver.value&&!k.disconnected);
+ if(chosen)return chosen;
+ let best=null;
+ for(const k of karts)if(!k.disconnected&&!k.finished&&(!best||k.totalProgress>best.totalProgress))best=k;
+ return best||karts[0];
+}
+function startLocalOrMultiRace(participants, mapIdx, laps, countdownMs=3000, comparison=false) {
             closeGarage();
             document.getElementById('lobbyScreen').classList.add('hidden');
             const resModal = document.getElementById('resultModal');
@@ -2954,6 +3062,12 @@ const { group, ufoGroup, flameGroup, wheels } = createKartMesh(color,p.name,p.is
             };
 
             keys={};
+            raceState.observing=gameMode==='multi'&&multiState.isHost&&!comparison&&!karts.some(k=>k.isMe);
+            document.body.classList.toggle('observing',raceState.observing);
+            document.getElementById('spectatePanel').hidden=!raceState.observing;
+            if(raceState.observing){
+             focusDriver.replaceChildren(new Option('선두 자동 추적',''),...karts.map(k=>new Option(k.name,k.id)));
+            }
             const player=karts.find(k=>k.isMe)||karts[0];
             const startDistance=calmCamera?12.8:12;
             camera.position.set(player.pos.x-Math.sin(player.heading)*startDistance,calmCamera?6.1:5.8,player.pos.z-Math.cos(player.heading)*startDistance);
@@ -3281,12 +3395,36 @@ const { group, ufoGroup, flameGroup, wheels } = createKartMesh(color,p.name,p.is
             return {t:nearest,dist:Math.sqrt(best),x:nearestX,z:nearestZ};
         }
         function kartSnapshot(kart) {
-            return {posX:kart.pos.x,posZ:kart.pos.z,heading:kart.heading,speed:kart.speed,
+            return {stamp:Math.round(performance.now()),posX:kart.pos.x,posZ:kart.pos.z,heading:kart.heading,speed:kart.speed,
                 lap:kart.lap,progress:kart.totalProgress,finished:kart.finished,finishTime:kart.finishTime||0,
                 energy:kart.energy,recovered:kart.recovered,depleted:kart.depleted,
                 boostTimer:kart.boostTimer,driftAngle:kart.driftAngle};
         }
-        function startMultiSyncLoop() {
+        // Track each sender on its own clock. Advance at the measured simulation speed
+// between packets, then smoothly correct the prediction on the next sample.
+function followRemote(k,r,dt,now){
+ const key=r.stamp??[r.posX,r.posZ,r.heading].join(',');
+ let a=k.motion;
+ if(!a||a.key!==key){
+  const gap=a?(Number.isFinite(r.stamp)&&Number.isFinite(a.key)?key-a.key:now-a.time):0;
+  const valid=gap>10&&gap<650;
+  const gain=valid?1000/gap:0;
+  const vx=valid?(r.posX-a.x)*gain:0,vz=valid?(r.posZ-a.z)*gain:0;
+  const scale=Math.min(1,100/(Math.hypot(vx,vz)||1));
+  const dh=valid?r.heading-a.h:0;
+  a=k.motion={key,x:r.posX,z:r.posZ,h:r.heading,time:now,
+   vx:vx*scale,vz:vz*scale,turn:Math.max(-2,Math.min(2,Math.atan2(Math.sin(dh),Math.cos(dh))*gain))};
+ }
+ const age=Math.max(0,(now-a.time)/1000);
+ const lead=Math.min(.26,age),step=Math.max(0,Math.min(dt,.26-age+dt));
+ const blend=r.finished?1:1-Math.exp(-10*dt);
+ k.pos.x+=a.vx*step;k.pos.z+=a.vz*step;k.heading+=a.turn*step;
+ k.pos.x+=(a.x+a.vx*lead-k.pos.x)*blend;
+ k.pos.z+=(a.z+a.vz*lead-k.pos.z)*blend;
+ const angle=a.h+a.turn*lead-k.heading;
+ k.heading+=Math.atan2(Math.sin(angle),Math.cos(angle))*blend;
+}
+function startMultiSyncLoop() {
             clearInterval(multiState.syncInterval);
             multiState.syncInterval=setInterval(()=>{
                 if(!raceState.started || raceState.finished) return;
@@ -3297,7 +3435,7 @@ const { group, ufoGroup, flameGroup, wheels } = createKartMesh(color,p.name,p.is
                     const bots=karts.filter(k=>k.isBot);
                     if(bots.length) publishRoomMsg(multiState.roomCode,{type:'hostSyncAll',players:Object.fromEntries(bots.map(bot=>[bot.id,kartSnapshot(bot)]))});
                 }
-            },multiState.socket?.public?165:90);
+            },multiState.socket?.public?100:90);
         }
 
         let lastFrameTime = performance.now();
@@ -3343,11 +3481,7 @@ const { group, ufoGroup, flameGroup, wheels } = createKartMesh(color,p.name,p.is
                     if (gameMode === 'multi' && !k.isMe && (!k.isBot || !multiState.isHost)) {
                         const remote = multiState.playersMap[k.id];
                         if (Number.isFinite(remote?.posX)) {
-                            const blend=1-Math.exp(-15*dt);
-                            k.pos.x+=(remote.posX-k.pos.x)*blend;
-                            k.pos.z+=(remote.posZ-k.pos.z)*blend;
-                            const angle=remote.heading-k.heading;
-                            k.heading+=Math.atan2(Math.sin(angle),Math.cos(angle))*blend;
+                            followRemote(k,remote,dt,now);
                             k.speed=remote.speed;
                             k.drifting=Math.abs(remote.driftAngle)>.10;
                             k.lap = remote.lap || k.lap; if(POWER[remote.power])k.power=remote.power; if(Number.isFinite(remote.energy))k.energy=remote.energy; if(Number.isFinite(remote.recovered))k.recovered=remote.recovered; k.depleted=!!remote.depleted;
@@ -3656,14 +3790,19 @@ const slope=hillGrade(k.lastT);
                     document.getElementById('finishGraceTimerText').textContent=raceState.comparison?'비교 주행 중':'남은 시간 '+Math.max(0,Math.ceil(Math.min(raceState.maxLaps*150000+60000-now+raceState.startTime,Math.max(90000,raceState.maxLaps*48000)-now+raceState.firstFinishTime)/1000))+'초';
                 }
                 if((gameMode!=="multi" || multiState.isHost || !multiState.sharedResults) && (allFinished || (!raceState.comparison && (now-raceState.startTime>raceState.maxLaps*150000+60000 || (raceState.firstFinishTime && now-raceState.firstFinishTime>Math.max(90000,raceState.maxLaps*48000)))))) {
- if(gameMode==='multi'&&!raceState.finished){const me=karts.find(k=>k.isMe);publishRoomMsg(multiState.roomCode,{type:'state',state:kartSnapshot(me)})}
+ if(gameMode==='multi'&&!raceState.finished&&!raceState.observing){const me=karts.find(k=>k.isMe);publishRoomMsg(multiState.roomCode,{type:'state',state:kartSnapshot(me)})}
  finishGrandPrix();
  }
             }
 
-            const me=(raceState.comparison?karts.find(k=>k.power===comparedFocus):karts.find(k=>k.isMe))||karts[0];
+            const me=watched()||(raceState.comparison?karts.find(k=>k.power===comparedFocus):karts.find(k=>k.isMe))||karts[0];
             const boosted=Boolean(me?.boostTimer>0);
             if(me){
+                if(raceState.observing&&raceState.lastView!==me.id){
+                 raceState.lastView=me.id;followHeading=me.heading;
+                 cameraTrail.copy(me.pos);camera.position.set(me.pos.x-12*Math.sin(me.heading),hillHeight(me.lastT)+6,me.pos.z-12*Math.cos(me.heading));
+                 cameraAim.set(me.pos.x+8*Math.sin(me.heading),hillHeight(me.lastT)+1,me.pos.z+8*Math.cos(me.heading));
+                }
                 const cameraEffects=!calmCamera;
                 const distance=calmCamera?12.8:11.8+(boosted?1.7:0);
                 let targetHeading=me.heading;
@@ -3728,7 +3867,7 @@ const slope=hillGrade(k.lastT);
                 return b.totalProgress - a.totalProgress;
             });
 
-            const meIdx = sorted.findIndex(k => k.isMe);
+            const focus=watched();const meIdx = sorted.findIndex(k => focus?k===focus:k.isMe);
             const me = sorted[meIdx] || karts[0];
             if (me) {
                 document.getElementById('powerHUD').textContent=POWER[me.power].name+' 자동차';
@@ -3744,7 +3883,7 @@ const slope=hillGrade(k.lastT);
                 dash.dataset.boost=String(me.boostTimer>0);
                 document.getElementById('nitroLabel').textContent=me.depleted?'비상 주행 · 부스터 제한':me.boostTimer>0?'BOOST ON!':me.nitro>=99.99?'N₂O READY · Ctrl / Space':(me.drifting?'DRIFT · ':'N₂O ')+Math.floor(me.nitro)+'%';
                 document.getElementById('energyBar').style.width=(100*me.energy/me.initialEnergy)+'%';
-                document.getElementById('drivePhase').textContent=me.phase;
+                document.getElementById('drivePhase').textContent=focus?focus.name:me.phase;
                 const incline=hillGrade(me.lastT);
                 const grade=document.getElementById('gradeStatus');
                 grade.textContent=incline>.037?'오르막 ▲ '+Math.round(incline*100)+'%':incline<-.037?'내리막 ▼ '+Math.round(-incline*100)+'%'+(me.power==='ice'?'':' · ↓ 회생제동'):'';
@@ -3792,9 +3931,9 @@ const slope=hillGrade(k.lastT);
 
                 karts.forEach(k => {
                     if(k.disconnected) return;
-                    ctx.fillStyle = raceState.comparison?COMPARE_COLORS[k.comparisonIndex]:k.isMe?'#facc15':'#38bdf8';
+                    ctx.fillStyle = raceState.comparison?COMPARE_COLORS[k.comparisonIndex]:(focus?k===focus:k.isMe)?'#facc15':'#38bdf8';
                     ctx.beginPath();
-                    ctx.arc(cx + k.pos.x * scale, cy + k.pos.z * scale, k.isMe ? 4.2 : 2.6, 0, Math.PI * 2);
+                    ctx.arc(cx + k.pos.x * scale, cy + k.pos.z * scale, (focus?k===focus:k.isMe) ? 4.2 : 2.6, 0, Math.PI * 2);
                     ctx.fill();
                 });
             }
@@ -3848,6 +3987,10 @@ const slope=hillGrade(k.lastT);
                 document.getElementById('studyPrompt').textContent=
                     '같은 코스·바퀴 수·출발 에너지로 다른 동력 방식을 골라 기록과 잔량을 비교해 보세요.';
             }
+            if(raceState.observing){
+             document.getElementById('studyData').textContent='완주 '+karts.filter(k=>k.finished).length+'명 / 주행 참가자 '+karts.length+'명';
+             document.getElementById('studyPrompt').textContent='도착 순위와 에너지 효율 순위가 다른 이유를 이야기해 보세요.';
+            }
             document.getElementById('resultModal').classList.remove('hidden');
         }
 
@@ -3858,7 +4001,7 @@ const slope=hillGrade(k.lastT);
         };
 
         window.quitToLobby = function() {
-            const wasFinished=raceState.finished;
+            document.body.classList.remove('observing');const wasFinished=raceState.finished;
             raceState.running = false;
             raceState.started = false;
             if(animFrameId){cancelAnimationFrame(animFrameId);animFrameId=null;}
